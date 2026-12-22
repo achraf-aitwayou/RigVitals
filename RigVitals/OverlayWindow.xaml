@@ -1,0 +1,116 @@
+<Window x:Class="RigVitals.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        SizeToContent="Height"
+        Width="250" Height="284"
+        WindowStartupLocation="Manual">
+    <Window.Resources>
+        <!-- Text shadow is opt-out: the DataTrigger clears the effect when disabled. -->
+        <Style x:Key="OverlayTextShadow" TargetType="StackPanel">
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="Black" BlurRadius="3" ShadowDepth="1" Direction="315" Opacity="0.95"/>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TextShadowEnabled}" Value="False">
+                    <Setter Property="Effect" Value="{x:Null}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <Border Background="{Binding CardBackgroundBrush}"
+            BorderBrush="{Binding LabelBrush}"
+            BorderThickness="{Binding CardBorderThickness}"
+            CornerRadius="{DynamicResource AppCornerRadius}"
+            Padding="14,10">
+        <StackPanel Style="{StaticResource OverlayTextShadow}">
+            <TextBlock Text="RIGVITALS" FontWeight="Bold"
+                       Foreground="{Binding LabelBrush}" FontSize="{Binding HeaderFontSize}" Margin="0,0,0,8"/>
+
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="CPU" Foreground="{Binding LabelBrush}" FontSize="{Binding LabelFontSize}"/>
+                <TextBlock Grid.Column="1" Text="{Binding CpuTemp}" FontWeight="SemiBold"
+                           Foreground="{Binding ValueBrush}" FontSize="{Binding ValueFontSize}" FontFamily="Consolas"/>
+            </Grid>
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="GPU" Foreground="{Binding LabelBrush}" FontSize="{Binding LabelFontSize}"/>
+                <TextBlock Grid.Column="1" Text="{Binding GpuTemp}" FontWeight="SemiBold"
+                           Foreground="{Binding ValueBrush}" FontSize="{Binding ValueFontSize}" FontFamily="Consolas"/>
+            </Grid>
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="CPU load" Foreground="{Binding LabelBrush}" FontSize="{Binding LabelFontSize}"/>
+                <TextBlock Grid.Column="1" Text="{Binding CpuLoad}" FontWeight="SemiBold"
+                           Foreground="{Binding HotBrush}" FontSize="{Binding ValueFontSize}" FontFamily="Consolas"/>
+            </Grid>
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="GPU load" Foreground="{Binding LabelBrush}" FontSize="{Binding LabelFontSize}"/>
+                <TextBlock Grid.Column="1" Text="{Binding GpuLoad}" FontWeight="SemiBold"
+                           Foreground="{Binding HotBrush}" FontSize="{Binding ValueFontSize}" FontFamily="Consolas"/>
+            </Grid>
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="RAM" Foreground="{Binding LabelBrush}" FontSize="{Binding LabelFontSize}"/>
+                <TextBlock Grid.Column="1" Text="{Binding Memory}" FontWeight="SemiBold"
+                           Foreground="{Binding HotBrush}" FontSize="{Binding ValueFontSize}" FontFamily="Consolas"/>
+            </Grid>
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="FPS" Foreground="{Binding LabelBrush}" FontSize="{Binding LabelFontSize}"/>
+                <TextBlock Grid.Column="1" Text="{Binding Fps}" FontWeight="SemiBold"
+                           Foreground="{Binding FpsBrush}" FontSize="{Binding ValueFontSize}" FontFamily="Consolas"/>
+            </Grid>
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="1% low" Foreground="{Binding LabelBrush}" FontSize="{Binding LabelFontSize}"/>
+                <TextBlock Grid.Column="1" Text="{Binding FpsLow1}" FontWeight="SemiBold"
+                           Foreground="{Binding FpsBrush}" FontSize="{Binding ValueFontSize}" FontFamily="Consolas"/>
+            </Grid>
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Frametime" Foreground="{Binding LabelBrush}" FontSize="{Binding LabelFontSize}"/>
+                <TextBlock Grid.Column="1" Text="{Binding FrameMs}" FontWeight="SemiBold"
+                           Foreground="{Binding FpsBrush}" FontSize="{Binding ValueFontSize}" FontFamily="Consolas"/>
+            </Grid>
+
+            <TextBlock Text="Ctrl+Shift+O hides • Ctrl+Shift+B floats • Ctrl+Shift+C styles • click-through"
+                       Foreground="{Binding LabelBrush}" FontSize="{Binding FooterFontSize}" Margin="0,8,0,0"
+                       Visibility="{Binding ShowFooterHint, Converter={StaticResource BoolToVis}}"/>
+        </StackPanel>
+    </Border>
+</Window>

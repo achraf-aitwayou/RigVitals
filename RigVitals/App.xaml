@@ -1,0 +1,50 @@
+<Application x:Class="RigVitals.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:RigVitals.ViewModels"
+             xmlns:views="clr-namespace:RigVitals.Views"
+             xmlns:converters="clr-namespace:RigVitals.Converters">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Dark.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+            <converters:ThermalLevelToBrushConverter x:Key="ThermalToBrush"/>
+            <converters:HexColorToBrushConverter x:Key="HexToBrush"/>
+
+            <!-- Logo: hexagon + cyan pulse line (24x24) -->
+            <DrawingImage x:Key="LogoImage">
+                <DrawingImage.Drawing>
+                    <DrawingGroup>
+                        <GeometryDrawing Geometry="M 12 2 L 20.66 7 L 20.66 17 L 12 22 L 3.34 17 L 3.34 7 Z">
+                            <GeometryDrawing.Pen>
+                                <Pen Brush="#4B5563" Thickness="1.5"/>
+                            </GeometryDrawing.Pen>
+                        </GeometryDrawing>
+                        <GeometryDrawing Geometry="M 5 12 L 9 12 L 11 8 L 13 16 L 15 12 L 19 12">
+                            <GeometryDrawing.Pen>
+                                <Pen Brush="#22D3EE" Thickness="1.6" StartLineCap="Round" EndLineCap="Round" LineJoin="Round"/>
+                            </GeometryDrawing.Pen>
+                        </GeometryDrawing>
+                    </DrawingGroup>
+                </DrawingImage.Drawing>
+            </DrawingImage>
+
+            <!-- Navigation: view-model type -> view -->
+            <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+                <views:DashboardView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:GraphsViewModel}">
+                <views:GraphsView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ProcessViewModel}">
+                <views:ProcessView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+                <views:SettingsView/>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

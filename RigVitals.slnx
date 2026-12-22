@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RigVitals.Tests/RigVitals.Tests.csproj" />
+  <Project Path="RigVitals/RigVitals.csproj" />
+</Solution>
