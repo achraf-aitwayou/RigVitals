@@ -19,6 +19,8 @@ public partial class App : Application
     private SessionLoggerService _logger = null!;
     private FpsMonitorService _fps = null!;
     private OverlaySettingsService _overlaySettings = null!;
+    private GeneralSettingsService _generalSettings = null!;
+    private StartupTaskService _startupTask = null!;
     private TrayIconService _tray = null!;
     private OverlayWindow? _overlay;
     private MainWindow _mainWindow = null!;
@@ -51,13 +53,20 @@ public partial class App : Application
         _overlaySettings.Load();
         _overlaySettings.Changed += () => _overlayVm.ApplyOverlaySettings(_overlaySettings.Current);
 
+        // General settings: load persisted general.json (poll interval, FPS period,
+        // overlay corner, auto-tracking, start-minimized-to-tray). The logon-task
+        // state is queried by the settings view-model at construction.
+        _generalSettings = new GeneralSettingsService();
+        _generalSettings.Load();
+        _startupTask = new StartupTaskService();
+
         _overlayVm = new OverlayViewModel();
         _overlayVm.ApplyOverlaySettings(_overlaySettings.Current);
         _main = new MainViewModel(
             new DashboardViewModel(),
             new GraphsViewModel(),
             new ProcessViewModel(),
-            new SettingsViewModel(theme, _overlaySettings),
+            new SettingsViewModel(theme, _overlaySettings, _generalSettings, _startupTask),
             _overlayVm);
 
         // Push the loaded theme into the live resource brushes and the strip charts.
@@ -94,9 +103,15 @@ public partial class App : Application
             new Action(() => _main.ShowBanner("FPS monitoring: " + message)));
         _logger.LogError += message => _main.ShowBanner("CSV logging stopped: " + message);
 
+        // Apply the persisted general settings — the load fires the change events wired
+        // above, which push the values into the monitors and the overlay.
+        _main.Settings.LoadPersistedGeneralSettings();
+
         _monitor.Start();
         _mainWindow.Show();
         _tray.Install(_mainWindow.WindowHandle);
+        if (_generalSettings.Current.StartMinimizedToTray && _tray.IsInstalled)
+            _mainWindow.Hide();
         StartForegroundTracking();
     }
 

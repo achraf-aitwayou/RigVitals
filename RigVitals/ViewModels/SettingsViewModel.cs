@@ -8,15 +8,20 @@ using RigVitals.Services;
 namespace RigVitals.ViewModels;
 
 /// <summary>
-/// Settings view-model: polling, overlay HUD, FPS monitoring, CSV logging, and the
-/// appearance/skin editor. Polling/overlay/FPS settings are session-only; the active
-/// theme is persisted to %LocalAppData%\RigVitals\theme.json by <see cref="ThemeService"/>.
+/// Settings view-model: polling, overlay HUD, FPS monitoring, CSV logging, startup
+/// behaviour, and the appearance/skin editor. General settings (poll interval, FPS
+/// period, overlay corner, auto-tracking, start-minimized-to-tray) are persisted to
+/// %LocalAppData%\RigVitals\general.json by <see cref="GeneralSettingsService"/>;
+/// the active theme is persisted to %LocalAppData%\RigVitals\theme.json by
+/// <see cref="ThemeService"/>; the logon task is managed via schtasks.exe.
 /// Changes are forwarded to the App wiring layer via events.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly ThemeService _theme;
     private readonly OverlaySettingsService _overlaySettings;
+    private readonly GeneralSettingsService _generalSettings;
+    private readonly StartupTaskService _startupTask;
 
     /// <summary>Guard: suppresses the live-edit pipeline while syncing fields from the theme service.</summary>
     private bool _syncingTheme;
@@ -24,10 +29,19 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Guard: suppresses the overlay live-edit pipeline while syncing from the overlay service.</summary>
     private bool _syncingOverlaySettings;
 
-    public SettingsViewModel(ThemeService theme, OverlaySettingsService overlaySettings)
+    /// <summary>Guard: suppresses the general-settings live-edit pipeline while syncing from the service.</summary>
+    private bool _syncingGeneralSettings;
+
+    /// <summary>Guard: suppresses the logon-task pipeline while syncing the checkbox from schtasks state.</summary>
+    private bool _syncingLaunchAtLogin;
+
+    public SettingsViewModel(ThemeService theme, OverlaySettingsService overlaySettings,
+        GeneralSettingsService generalSettings, StartupTaskService startupTask)
     {
         _theme = theme;
         _overlaySettings = overlaySettings;
+        _generalSettings = generalSettings;
+        _startupTask = startupTask;
         ThemePresets = new ObservableCollection<AppThemeSettings>(theme.AllPresets);
         ThemeSlots = new ObservableCollection<ThemeSlotRow>();
         _theme.ThemeChanged += OnThemeServiceChanged;
@@ -35,6 +49,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         BuildSlotRows();
         _overlaySettings.Changed += OnOverlaySettingsChanged;
         LoadFromOverlaySettings();
+        _generalSettings.Changed += OnGeneralSettingsChanged;
+        LoadLaunchAtLogin();
     }
 
     public int[] IntervalOptions { get; } = [500, 1000, 2000];
@@ -84,6 +100,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Human-readable status of automatic foreground tracking (set by the App wiring layer).</summary>
     [ObservableProperty]
     private string _autoTrackStatus = "Auto-tracking off";
+
+    // ---- Startup behaviour (persisted via GeneralSettingsService; the logon task via schtasks) ----
+
+    /// <summary>When true, the app starts minimized to the tray icon instead of showing the main window.</summary>
+    [ObservableProperty]
+    private bool _startMinimizedToTray;
+
+    /// <summary>When true, a Windows scheduled task launches RigVitals at user logon.</summary>
+    [ObservableProperty]
+    private bool _launchAtLogin;
+
+    /// <summary>Transient feedback for the logon-task checkbox (null = no message).</summary>
+    [ObservableProperty]
+    private string? _startupStatusMessage;
 
     // ---- Overlay HUD styling (persisted to %LocalAppData%\RigVitals\overlay.json) ----
 
@@ -222,19 +252,66 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Raised when automatic foreground-window tracking is toggled.</summary>
     public event Action<bool>? AutoTrackForegroundChanged;
 
-    partial void OnPollIntervalMsChanged(int value) => IntervalChanged?.Invoke(value);
+    partial void OnPollIntervalMsChanged(int value)
+    {
+        PushGeneralEdit(s => s.PollIntervalMs = value);
+        IntervalChanged?.Invoke(value);
+    }
 
     partial void OnOverlayEnabledChanged(bool value) => OverlayVisibilityChanged?.Invoke(value);
 
-    partial void OnOverlayCornerChanged(OverlayCorner value) => OverlayCornerChanged?.Invoke(value);
+    partial void OnOverlayCornerChanged(OverlayCorner value)
+    {
+        PushGeneralEdit(s => s.OverlayCorner = value);
+        OverlayCornerChanged?.Invoke(value);
+    }
 
     partial void OnLoggingEnabledChanged(bool value) => LoggingChanged?.Invoke(value);
 
     partial void OnFpsTargetProcessChanged(string? value) => FpsTargetChanged?.Invoke(value ?? string.Empty);
 
-    partial void OnFpsPeriodMsChanged(int value) => FpsPeriodChanged?.Invoke(value);
+    partial void OnFpsPeriodMsChanged(int value)
+    {
+        PushGeneralEdit(s => s.FpsPeriodMs = value);
+        FpsPeriodChanged?.Invoke(value);
+    }
 
-    partial void OnAutoTrackForegroundChanged(bool value) => AutoTrackForegroundChanged?.Invoke(value);
+    partial void OnAutoTrackForegroundChanged(bool value)
+    {
+        PushGeneralEdit(s => s.AutoTrackForeground = value);
+        AutoTrackForegroundChanged?.Invoke(value);
+    }
+
+    partial void OnStartMinimizedToTrayChanged(bool value) =>
+        PushGeneralEdit(s => s.StartMinimizedToTray = value);
+
+    partial void OnLaunchAtLoginChanged(bool value)
+    {
+        if (_syncingLaunchAtLogin)
+            return;
+
+        bool ok = value ? _startupTask.TryEnable() : _startupTask.TryDisable();
+        if (ok)
+        {
+            StartupStatusMessage = null;
+            return;
+        }
+
+        // schtasks failed (e.g. access denied) — revert the checkbox to the real state.
+        _syncingLaunchAtLogin = true;
+        try
+        {
+            LaunchAtLogin = !value;
+        }
+        finally
+        {
+            _syncingLaunchAtLogin = false;
+        }
+
+        StartupStatusMessage = value
+            ? "Could not register the logon task — try running RigVitals as administrator."
+            : "Could not remove the logon task — try running RigVitals as administrator.";
+    }
 
     partial void OnSelectedThemePresetChanged(AppThemeSettings? value)
     {
@@ -300,6 +377,78 @@ public sealed partial class SettingsViewModel : ObservableObject
         finally
         {
             _syncingOverlaySettings = false;
+        }
+    }
+
+    // ---- General settings pipeline ----
+
+    /// <summary>
+    /// Loads the persisted general settings (poll interval, FPS period, overlay corner,
+    /// foreground auto-tracking, start-minimized-to-tray) and pushes them into the bound
+    /// controls. Called once from App.OnStartup after the event wiring is in place, so
+    /// every load fires the same change events the live controls would.
+    /// </summary>
+    public void LoadPersistedGeneralSettings()
+    {
+        _generalSettings.Load();
+
+        // Setting each observable property routes through the *_Changed partials, which
+        // persist via PushGeneralEdit and raise the events that drive the monitors.
+        PollIntervalMs = _generalSettings.Current.PollIntervalMs;
+        FpsPeriodMs = _generalSettings.Current.FpsPeriodMs;
+        OverlayCorner = _generalSettings.Current.OverlayCorner;
+        AutoTrackForeground = _generalSettings.Current.AutoTrackForeground;
+        StartMinimizedToTray = _generalSettings.Current.StartMinimizedToTray;
+    }
+
+    /// <summary>Syncs the logon-task checkbox from the real schtasks state (guarded against re-entry).</summary>
+    private void LoadLaunchAtLogin()
+    {
+        _syncingLaunchAtLogin = true;
+        try
+        {
+            LaunchAtLogin = _startupTask.IsEnabled;
+        }
+        finally
+        {
+            _syncingLaunchAtLogin = false;
+        }
+    }
+
+    private void OnGeneralSettingsChanged()
+    {
+        if (_syncingGeneralSettings)
+            return;
+
+        _syncingGeneralSettings = true;
+        try
+        {
+            PollIntervalMs = _generalSettings.Current.PollIntervalMs;
+            FpsPeriodMs = _generalSettings.Current.FpsPeriodMs;
+            OverlayCorner = _generalSettings.Current.OverlayCorner;
+            AutoTrackForeground = _generalSettings.Current.AutoTrackForeground;
+            StartMinimizedToTray = _generalSettings.Current.StartMinimizedToTray;
+        }
+        finally
+        {
+            _syncingGeneralSettings = false;
+        }
+    }
+
+    /// <summary>Forwards an edit to the general settings service unless we are syncing from it.</summary>
+    private void PushGeneralEdit(Action<AppGeneralSettings> mutate)
+    {
+        if (_syncingGeneralSettings)
+            return;
+
+        _syncingGeneralSettings = true;
+        try
+        {
+            _generalSettings.Edit(mutate);
+        }
+        finally
+        {
+            _syncingGeneralSettings = false;
         }
     }
 

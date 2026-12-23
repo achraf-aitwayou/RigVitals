@@ -18,6 +18,9 @@ public sealed class TrayIconService : IDisposable
 
     private NativeMethods.NOTIFYICONDATA _nid;
     private bool _installed;
+
+    /// <summary>True once <see cref="Install"/> has successfully added the tray icon.</summary>
+    public bool IsInstalled => _installed;
     private Icon? _icon;
 
     /// <summary>User asked to restore the main window (double-click or menu).</summary>

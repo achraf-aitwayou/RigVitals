@@ -85,9 +85,17 @@
                        Foreground="{DynamicResource SubtleTextBrush}"
                        TextTrimming="CharacterEllipsis" Margin="4,0,4,16"/>
 
+            <TextBlock Text="Startup" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
+            <CheckBox Content="Start minimized to the tray icon"
+                      IsChecked="{Binding StartMinimizedToTray}" Margin="4,0,4,4"/>
+            <CheckBox Content="Launch at Windows login (creates a scheduled task)"
+                      IsChecked="{Binding LaunchAtLogin}" Margin="4,0,4,4"/>
+            <TextBlock Text="{Binding StartupStatusMessage}" Margin="24,0,4,16"
+                       Foreground="{DynamicResource SubtleTextBrush}" TextWrapping="Wrap"/>
+
             <TextBlock Text="Safety" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SubtleTextBrush}" Margin="4,0,4,4"
-                       Text="RigVitals is strictly read-only: sensor reads only, no register/clock/voltage/power-limit/fan writes, no registry access. The only writes to disk are CSV session logs under logs\ next to the executable. Polling, overlay, and FPS settings are session-only; the appearance skin is persisted to %LocalAppData%\RigVitals\theme.json."/>
+                       Text="RigVitals is strictly read-only: sensor reads only, no register/clock/voltage/power-limit/fan writes, no registry access. The only writes to disk are CSV session logs under logs\ next to the executable. General settings are persisted to %LocalAppData%\RigVitals\general.json and the appearance skin to theme.json; the logon task is managed with schtasks.exe."/>
 
             <TextBlock Text="Appearance" FontSize="16" FontWeight="Bold" Margin="0,24,0,6"/>
             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SubtleTextBrush}" Margin="4,0,4,8"
